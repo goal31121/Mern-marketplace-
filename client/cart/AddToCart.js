@@ -1,5 +1,5 @@
-import React, {useState} from 'react'
-import {makeStyles} from '@material-ui/core/styles'
+import React, { useCallback, useState } from 'react'
+import { makeStyles } from '@material-ui/core/styles'
 import PropTypes from 'prop-types'
 import IconButton from '@material-ui/core/IconButton'
 import AddCartIcon from '@material-ui/icons/AddShoppingCart'
@@ -7,7 +7,7 @@ import DisabledCartIcon from '@material-ui/icons/RemoveShoppingCart'
 import cart from './cart-helper.js'
 import { Redirect } from 'react-router-dom'
 
-const useStyles = makeStyles(theme => ({
+const useStyles = makeStyles(() => ({
   iconButton: {
     width: '28px',
     height: '28px'
@@ -19,27 +19,34 @@ const useStyles = makeStyles(theme => ({
   }
 }))
 
-export default function AddToCart(props) {
+export default function AddToCart({ item, cartStyle }) {
   const classes = useStyles()
   const [redirect, setRedirect] = useState(false)
 
-  const addToCart = () => {
-    cart.addItem(props.item, () => {
-      setRedirect({redirect:true})
-    })
+  const addToCart = useCallback(() => {
+    cart.addItem(item, () => setRedirect(true))
+  }, [item])
+
+  if (redirect) {
+    return <Redirect to="/cart" />
   }
-    if (redirect) {
-      return (<Redirect to={'/cart'}/>)
-    }
-    return (<span>
-      {props.item.quantity >= 0 ?
-        <IconButton color="secondary" dense="dense" onClick={addToCart}>
-          <AddCartIcon className={props.cartStyle || classes.iconButton}/>
-        </IconButton> :
-        <IconButton disabled={true} color="secondary" dense="dense">
-          <DisabledCartIcon className={props.cartStyle || classes.disabledIconButton}/>
-        </IconButton>}
-      </span>)
+
+  const isAvailable = Number(item?.quantity ?? 0) >= 0
+
+  return (
+    <IconButton
+      color="secondary"
+      onClick={addToCart}
+      disabled={!isAvailable}
+      aria-label={isAvailable ? 'Add to cart' : 'Unavailable'}
+    >
+      {isAvailable ? (
+        <AddCartIcon className={cartStyle || classes.iconButton} />
+      ) : (
+        <DisabledCartIcon className={cartStyle || classes.disabledIconButton} />
+      )}
+    </IconButton>
+  )
 }
 
 AddToCart.propTypes = {
